@@ -29,6 +29,7 @@ import { Button } from '../components/ui/button'
 import { IconTile, ListRow, ListSection, SwitchRow } from '../components/ui/list'
 import { SegmentedControl } from '../components/ui/misc'
 import ConfirmModal from '../components/ConfirmModal'
+import { LockSettingsSection } from '../components/lock/lock-settings'
 import { accents } from '../lib/colors'
 import { money } from '../lib/format'
 import { version } from '../../package.json'
@@ -169,6 +170,8 @@ export default function Settings() {
             onChange={setHideValues}
           />
         </ListSection>
+
+        <LockSettingsSection />
 
         <ListSection title={t('settings.about')}>
           <ListRow title={t('settings.privacy')} icon={ShieldCheck} iconColor={accents.blue} onClick={() => navigate('/privacy')} />

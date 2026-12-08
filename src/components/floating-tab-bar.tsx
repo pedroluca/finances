@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { CreditCard, LayoutDashboard, Plus, ReceiptText, Repeat, Settings } from 'lucide-react'
+import { CreditCard, LayoutDashboard, Lock, Plus, ReceiptText, Repeat, Settings } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import logoMark from '../assets/logo-mark.png'
+import { lockNow, useLockEnabled } from '../lib/app-lock'
 import { cn } from '../lib/cn'
 import { useAuthStore } from '../store/auth.store'
 import { useQuickExpense } from '../store/quick-expense.store'
@@ -124,6 +125,7 @@ export function Sidebar() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const user = useAuthStore((state) => state.user)
   const showQuickExpense = useQuickExpense((state) => state.show)
+  const lockEnabled = useLockEnabled()
   const activeIndex = useActiveIndex(SIDEBAR_ROUTES)
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -174,6 +176,8 @@ export function Sidebar() {
             <span className="truncate text-xs text-muted">{user?.email}</span>
           </span>
         </Link>
+        {/* Saindo de perto do computador: bloqueia sem esperar o tempo sem uso */}
+        {lockEnabled && <IconButton icon={Lock} label={t('lock.lockNow')} tone="muted" onClick={lockNow} />}
         <IconButton icon={Settings} label={t('screens.settings')} tone="muted" onClick={() => navigate('/settings')} />
       </div>
     </aside>

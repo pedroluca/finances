@@ -7,9 +7,12 @@ import App from './app'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { ToastProvider } from './components/Toast'
 import { initOneSignal } from './lib/onesignal'
+import { initAppLock } from './lib/app-lock'
 
 // Registra o receiver global do OneSignal o quanto antes
 initOneSignal();
+// Bloqueio com PIN: tempo sem uso, sair da aba e as outras abas
+initAppLock();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

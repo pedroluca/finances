@@ -5,6 +5,7 @@ import { useAuthStore } from './store/auth.store'
 import { FloatingTabBar, Sidebar } from './components/floating-tab-bar'
 import { QuickExpenseSheet } from './components/QuickExpenseSheet'
 import { ScrollToTop } from './components/ScrollToTop'
+import { AppLockScreen } from './components/lock/app-lock-screen'
 import { useNotificationsSync } from './components/notifications/useNotificationsInbox'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
@@ -149,6 +150,7 @@ function App() {
 
         <FloatingTabBar />
         <QuickExpenseSheet />
+        <AppLockScreen />
       </Fragment>
     </BrowserRouter>
   )
