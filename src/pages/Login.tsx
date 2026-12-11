@@ -8,6 +8,7 @@ import { AuthShell } from '../components/auth-shell'
 import { TextField } from '../components/ui/field'
 import { Button } from '../components/ui/button'
 import { Callout } from '../components/ui/misc'
+import { verifyEmailPath, type VerifyEmailState } from '../lib/verify-email'
 
 export default function Login() {
   const { t } = useTranslation()
@@ -31,6 +32,9 @@ export default function Login() {
 
     if (result.success) {
       navigate('/dashboard')
+    } else if (result.needsVerification && result.email) {
+      const state: VerifyEmailState = { retryAfter: result.retryAfter, emailFailed: result.emailFailed }
+      navigate(verifyEmailPath(result.email), { state })
     } else {
       setError(result.message || t('auth.loginError'))
     }

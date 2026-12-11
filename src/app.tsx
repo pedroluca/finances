@@ -10,6 +10,7 @@ import { useNotificationsSync } from './components/notifications/useNotification
 import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import VerifyEmail from './pages/VerifyEmail'
 import Dashboard from './pages/Dashboard'
 import Billings from './pages/Billings'
 import Cards from './pages/Cards'
@@ -65,6 +66,10 @@ function App() {
             <Route
               path="/register"
               element={isAuthenticated ? <Navigate to="/dashboard" /> : <Register />}
+            />
+            <Route
+              path="/verify-email"
+              element={isAuthenticated ? <Navigate to="/dashboard" /> : <VerifyEmail />}
             />
 
             {/* Protected Routes */}

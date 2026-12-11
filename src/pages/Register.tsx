@@ -9,6 +9,7 @@ import { TextField } from '../components/ui/field';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Callout } from '../components/ui/misc';
+import { verifyEmailPath, type VerifyEmailState } from '../lib/verify-email';
 
 const BENEFITS = ['cards', 'installments', 'categories', 'sharing', 'summaries'] as const;
 
@@ -62,6 +63,10 @@ export default function Register() {
 
     if (result.success) {
       navigate('/dashboard');
+    } else if (result.needsVerification && result.email) {
+      // Conta criada: a sessão abre depois do código que foi para o email
+      const state: VerifyEmailState = { retryAfter: result.retryAfter, emailFailed: result.emailFailed };
+      navigate(verifyEmailPath(result.email), { state });
     } else {
       setError(result.message || t('auth.registerError'));
     }

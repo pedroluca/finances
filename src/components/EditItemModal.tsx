@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { useState, useEffect } from "react"
 import { Save, FileText, DollarSign, Tag, Calendar, MessageSquare } from "lucide-react"
 import { useAppStore } from "../store/app.store"
-import type { InvoiceItemWithDetails } from "../types/database"
+import type { Author, InvoiceItemWithDetails } from "../types/database"
 import CategoryBadgeSelector from "./CategoryBadgeSelector"
 import AuthorSplitSection, { type SplitAssignment } from "./AuthorSplitSection"
 import { textareaClass } from "../lib/formStyles"
@@ -15,15 +15,35 @@ interface EditItemModalProps {
   item: InvoiceItemWithDetails
   onClose: () => void
   onSave: (updatedItem: Partial<InvoiceItemWithDetails>) => Promise<void>
+  /** Pessoas da conta do dono do cartão (cartões compartilhados) */
+  cardOwnerAuthors?: Author[]
+  /**
+   * Cartão compartilhado: quem comprou não muda na edição (o servidor só aceita pessoas do dono
+   * e com você na compra), e a pessoa e a divisão gravadas ficam como estão
+   */
+  isAuthorLocked?: boolean
 }
 
 export default function EditItemModal({
   item,
   onClose,
   onSave,
+  cardOwnerAuthors,
+  isAuthorLocked = false,
 }: EditItemModalProps) {
   const { t } = useTranslation()
-  const { categories, authors } = useAppStore()
+  const { categories, authors: storeAuthors } = useAppStore()
+  const authors = cardOwnerAuthors ?? storeAuthors
+  // Compra dividida num cartão compartilhado: o valor fica com o dono (mudar só o total
+  // desalinharia a divisão, que aqui não dá para editar)
+  const isAmountLocked = isAuthorLocked && !!item.assignments?.length
+  // Nome no "Quem comprou?" travado: numa compra dividida, todo mundo da divisão
+  const lockedAuthorName = item.assignments?.length
+    ? item.assignments
+        .map((a) => a.author_name || authors.find((auth) => auth.id === a.author_id)?.name)
+        .filter(Boolean)
+        .join(", ")
+    : authors.find((auth) => auth.id === item.author_id)?.name ?? item.author_name
 
   const [description, setDescription] = useState(item.description)
   const [amount, setAmount] = useState(Number(item.amount).toFixed(2))
@@ -106,7 +126,7 @@ export default function EditItemModal({
       const numericAmount = parseFloat(amount)
 
       // Validação do split
-      if (isSplit) {
+      if (isSplit && !isAuthorLocked) {
         if (assignments.length === 0) {
             alert(t('items.errors.splitEmpty'))
             setIsLoading(false)
@@ -125,9 +145,11 @@ export default function EditItemModal({
         description: description.trim(),
         amount: numericAmount,
         category_id: categoryId ? Number(categoryId) : null,
-        author_id: Number(authorId), // Mantém o autor principal
         purchase_date: (purchaseDate || null) as unknown as Date | null,
         notes: notes.trim() || null,
+        // Travado (cartão compartilhado): sem esses campos o servidor mantém a pessoa e a divisão
+        ...(isAuthorLocked ? {} : {
+        author_id: Number(authorId), // Mantém o autor principal
         assignments: isSplit
           ? assignments.map((a) => ({
               ...a,
@@ -138,6 +160,7 @@ export default function EditItemModal({
                 authors.find((auth) => auth.id === a.author_id)?.name || "",
             }))
           : [],
+        }),
       })
       onClose()
     } catch (error) {
@@ -169,7 +192,10 @@ export default function EditItemModal({
             onChange={(e) => handleAmountChange(e.target.value)}
             placeholder={`R$ ${formatDecimal(0)}`}
             required
-            hint={item.is_installment && t('items.installmentOf', { number: item.installment_number, total: item.total_installments })}
+            readOnly={isAmountLocked}
+            hint={isAmountLocked
+              ? t('items.split.amountLockedShared')
+              : item.is_installment && t('items.installmentOf', { number: item.installment_number, total: item.total_installments })}
           />
           <TextField
             type="date"
@@ -210,6 +236,8 @@ export default function EditItemModal({
           onIsSplitChange={setIsSplit}
           assignments={assignments}
           onAssignmentsChange={setAssignments}
+          isLocked={isAuthorLocked}
+          lockedAuthorName={lockedAuthorName}
         />
 
         <div className="flex gap-3 pt-1">

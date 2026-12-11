@@ -141,6 +141,21 @@ export const ptBR = {
     passwordsMatch: 'Senhas coincidem',
     loginError: 'Erro ao fazer login',
     registerError: 'Erro ao criar conta',
+    verify: {
+      title: 'Confirme seu email',
+      subtitle: 'Digite o código de 6 dígitos que enviamos para {{email}}',
+      codeLabel: 'Código de confirmação',
+      confirm: 'Confirmar',
+      confirming: 'Confirmando...',
+      resend: 'Reenviar código',
+      resendIn: 'Reenviar código em {{seconds}} s',
+      resent: 'Enviamos um código novo.',
+      spamHint: 'Não chegou? Olhe também a caixa de spam e a de promoções.',
+      otherEmail: 'Usar outro email',
+      backToLogin: 'Voltar para o login',
+      sendFailed: 'Não conseguimos enviar o email agora. Toque em Reenviar código daqui a pouco.',
+      error: 'Não foi possível confirmar o código',
+    },
   },
   onboarding: {
     welcome: {
@@ -420,6 +435,7 @@ export const ptBR = {
       back: 'Voltar e escolher outra categoria',
     },
     split: {
+      amountLockedShared: 'Compra dividida: só quem é dono do cartão muda o valor',
       who: 'Quem comprou?',
       shared: 'Gasto compartilhado',
       amountOf: 'Valor de {{name}}',

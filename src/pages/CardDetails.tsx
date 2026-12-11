@@ -1260,6 +1260,8 @@ export default function CardDetails() {
       {showEditModal && editingItem && (
         <EditItemModal
           item={editingItem}
+          cardOwnerAuthors={card.is_shared ? cardOwnerAuthors : undefined}
+          isAuthorLocked={!!card.is_shared}
           onClose={() => {
             setShowEditModal(false)
             setEditingItem(null)

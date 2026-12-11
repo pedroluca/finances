@@ -5,15 +5,66 @@ import type { User } from '../types/database';
 import { phpApiRequest, setUnauthorizedHandler } from '../lib/api';
 import { syncPendingPlayerId } from '../lib/onesignal';
 
+/** Resultado do login, do cadastro e da confirmação do email */
+export interface AuthResult {
+  success: boolean;
+  message?: string;
+  /** A conta existe, mas o email ainda não foi confirmado: ir para a tela do código */
+  needsVerification?: boolean;
+  /** Email da conta como ficou gravado (para a tela do código) */
+  email?: string;
+  /** Segundos até poder pedir outro código */
+  retryAfter?: number;
+  /** O email com o código não saiu (dá para reenviar) */
+  emailFailed?: boolean;
+  /** Código vencido ou tentativas esgotadas: pedir outro */
+  expired?: boolean;
+  /** O email já estava confirmado: é só entrar com a senha */
+  alreadyVerified?: boolean;
+}
+
+type SessionUser = Omit<User, 'password_hash'>;
+
+type AuthResponse = {
+  success: boolean;
+  user?: SessionUser;
+  token?: string;
+  message?: string;
+  needs_verification?: boolean;
+  email?: string;
+  retry_after?: number;
+  email_failed?: boolean;
+  expired?: boolean;
+  already_verified?: boolean;
+};
+
+/** Resposta da API sem sessão aberta → resultado para as telas */
+function failure(response: AuthResponse, fallback: string): AuthResult {
+  return {
+    success: false,
+    message: response.message || fallback,
+    needsVerification: !!response.needs_verification,
+    email: response.email,
+    retryAfter: response.retry_after,
+    emailFailed: !!response.email_failed,
+    expired: !!response.expired,
+    alreadyVerified: !!response.already_verified,
+  };
+}
+
 interface AuthState {
-  user: Omit<User, 'password_hash'> | null;
+  user: SessionUser | null;
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
 
   // Actions
-  login: (email: string, password: string) => Promise<{ success: boolean; message?: string }>;
-  register: (name: string, email: string, password: string, confirmPassword: string) => Promise<{ success: boolean; message?: string }>;
+  login: (email: string, password: string) => Promise<AuthResult>;
+  /** Conta nova: o servidor manda o código por email e a sessão só abre no verifyEmail */
+  register: (name: string, email: string, password: string, confirmPassword: string) => Promise<AuthResult>;
+  /** Confere o código de 6 dígitos do email e abre a sessão */
+  verifyEmail: (email: string, code: string) => Promise<AuthResult>;
+  resendVerificationCode: (email: string) => Promise<AuthResult>;
   logout: () => void;
   verifyAuth: () => Promise<void>;
   updateUser: (user: Omit<User, 'password_hash'>) => void;
@@ -22,7 +73,17 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set, get) => ({
+    (set, get) => {
+      /** Abre a sessão se a resposta trouxe usuário e token (login, ou o código confirmado) */
+      const openSession = (response: AuthResponse): boolean => {
+        if (!response.success || !response.user || !response.token) return false;
+        set({ user: response.user, token: response.token, isAuthenticated: true });
+        // Sincroniza o Player ID do OneSignal pendente (recebido antes do login)
+        syncPendingPlayerId();
+        return true;
+      };
+
+      return {
       user: null,
       token: null,
       isAuthenticated: false,
@@ -31,27 +92,14 @@ export const useAuthStore = create<AuthState>()(
       login: async (email, password) => {
         set({ isLoading: true });
         try {
-          const response = await phpApiRequest('auth.php?action=login', {
+          const response: AuthResponse = await phpApiRequest('auth.php?action=login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password })
           });
-          if (response.success && response.user && response.token) {
-            set({
-              user: response.user,
-              token: response.token,
-              isAuthenticated: true,
-              isLoading: false,
-            });
-            // Sincroniza o Player ID do OneSignal pendente (recebido antes do login)
-            syncPendingPlayerId();
-            return { success: true };
-          }
           set({ isLoading: false });
-          return {
-            success: false,
-            message: response.message || i18n.t('auth.loginError'),
-          };
+          if (openSession(response)) return { success: true };
+          return failure(response, i18n.t('auth.loginError'));
         } catch {
           set({ isLoading: false });
           return {
@@ -64,31 +112,49 @@ export const useAuthStore = create<AuthState>()(
       register: async (name, email, password, confirmPassword) => {
         set({ isLoading: true });
         try {
-          const response = await phpApiRequest('auth.php?action=register', {
+          const response: AuthResponse = await phpApiRequest('auth.php?action=register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, email, password, confirmPassword })
           });
-          if (response.success && response.user && response.token) {
-            set({
-              user: response.user,
-              token: response.token,
-              isAuthenticated: true,
-              isLoading: false,
-            });
-            return { success: true };
-          }
           set({ isLoading: false });
-          return {
-            success: false,
-            message: response.message || i18n.t('auth.registerError'),
-          };
+          // Servidor de antes da confirmação por email devolve a sessão direto
+          if (openSession(response)) return { success: true };
+          return failure(response, i18n.t('auth.registerError'));
         } catch {
           set({ isLoading: false });
           return {
             success: false,
             message: i18n.t('auth.registerError'),
           };
+        }
+      },
+
+      verifyEmail: async (email, code) => {
+        try {
+          const response: AuthResponse = await phpApiRequest('auth.php?action=verifyEmail', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, code }),
+          });
+          if (openSession(response)) return { success: true };
+          return failure(response, i18n.t('auth.verify.error'));
+        } catch (error) {
+          return { success: false, message: error instanceof Error ? error.message : i18n.t('auth.verify.error') };
+        }
+      },
+
+      resendVerificationCode: async (email) => {
+        try {
+          const response: AuthResponse = await phpApiRequest('auth.php?action=resendCode', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+          });
+          if (response.success) return { success: true, retryAfter: response.retry_after };
+          return failure(response, i18n.t('auth.verify.sendFailed'));
+        } catch (error) {
+          return { success: false, message: error instanceof Error ? error.message : i18n.t('auth.verify.sendFailed') };
         }
       },
 
@@ -162,7 +228,8 @@ export const useAuthStore = create<AuthState>()(
           console.error('Erro ao concluir onboarding:', error);
         }
       },
-    }),
+    };
+    },
     {
       name: 'auth-storage',
       partialize: (state) => ({

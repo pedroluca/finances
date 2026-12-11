@@ -138,6 +138,21 @@ export const en: Messages = {
     passwordsMatch: 'Passwords match',
     loginError: "Couldn't sign in",
     registerError: "Couldn't create your account",
+    verify: {
+      title: 'Confirm your email',
+      subtitle: 'Enter the 6-digit code we sent to {{email}}',
+      codeLabel: 'Confirmation code',
+      confirm: 'Confirm',
+      confirming: 'Confirming...',
+      resend: 'Resend code',
+      resendIn: 'Resend code in {{seconds}}s',
+      resent: 'We sent you a new code.',
+      spamHint: "Didn't get it? Check your spam and promotions folders too.",
+      otherEmail: 'Use another email',
+      backToLogin: 'Back to sign in',
+      sendFailed: "We couldn't send the email right now. Tap Resend code in a moment.",
+      error: "Couldn't confirm the code",
+    },
   },
   onboarding: {
     welcome: {
@@ -417,6 +432,7 @@ export const en: Messages = {
       back: 'Go back and pick another category',
     },
     split: {
+      amountLockedShared: 'Split purchase: only the card owner can change the amount',
       who: 'Who bought it?',
       shared: 'Shared expense',
       amountOf: "{{name}}'s amount",
