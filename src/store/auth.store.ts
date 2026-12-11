@@ -2,7 +2,7 @@ import { i18n } from '../i18n';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { User } from '../types/database';
-import { phpApiRequest } from '../lib/api';
+import { phpApiRequest, setUnauthorizedHandler } from '../lib/api';
 import { syncPendingPlayerId } from '../lib/onesignal';
 
 interface AuthState {
@@ -93,6 +93,11 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
+        // Encerra a sessão também no servidor. keepalive: a página recarrega logo abaixo e o
+        // pedido precisa sobreviver a isso. O token é lido agora, antes de limpar o storage.
+        if (get().token) {
+          phpApiRequest('auth.php?action=logout', { method: 'POST', keepalive: true }).catch(() => {});
+        }
         set({
           user: null,
           token: null,
@@ -132,8 +137,9 @@ export const useAuthStore = create<AuthState>()(
             });
           }
         } catch (error) {
+          // Erro de rede: mantém a sessão (pode ser passageiro). Um 401 já tirou da conta
+          // pelo setUnauthorizedHandler lá embaixo.
           console.error('Erro ao verificar autenticação:', error);
-          // Em caso de erro, manter o estado atual (pode ser erro de rede temporário)
         }
       },
 
@@ -167,3 +173,6 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
+
+// Servidor recusou a sessão (401) em qualquer chamada: sai da conta
+setUnauthorizedHandler(() => useAuthStore.getState().logout());
