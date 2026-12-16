@@ -9,6 +9,7 @@ import { TextField } from '../components/ui/field'
 import { Button } from '../components/ui/button'
 import { Callout } from '../components/ui/misc'
 import { verifyEmailPath, type VerifyEmailState } from '../lib/verify-email'
+import { forgotPasswordPath } from '../lib/reset-password'
 
 export default function Login() {
   const { t } = useTranslation()
@@ -80,6 +81,11 @@ export default function Login() {
             secureToggle
             disabled={isLoading}
           />
+          <div className="flex justify-end -mt-1">
+            <Link to={forgotPasswordPath(email)} className="text-sm font-medium text-primary hover:underline">
+              {t('auth.forgotLink')}
+            </Link>
+          </div>
         </div>
 
         <Button type="submit" label={isLoading ? t('auth.signingIn') : t('auth.signIn')} loading={isLoading} fullWidth />

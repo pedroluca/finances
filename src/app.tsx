@@ -11,6 +11,8 @@ import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import VerifyEmail from './pages/VerifyEmail'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 import Dashboard from './pages/Dashboard'
 import Billings from './pages/Billings'
 import Cards from './pages/Cards'
@@ -70,6 +72,14 @@ function App() {
             <Route
               path="/verify-email"
               element={isAuthenticated ? <Navigate to="/dashboard" /> : <VerifyEmail />}
+            />
+            <Route
+              path="/forgot-password"
+              element={isAuthenticated ? <Navigate to="/dashboard" /> : <ForgotPassword />}
+            />
+            <Route
+              path="/reset-password"
+              element={isAuthenticated ? <Navigate to="/dashboard" /> : <ResetPassword />}
             />
 
             {/* Protected Routes */}

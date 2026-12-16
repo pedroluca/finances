@@ -11,6 +11,7 @@ import { PixKeysButton } from '../components/pix/PixKeysButton'
 import { DashboardStats } from '../components/dashboard/d-stats'
 import { DashboardCardsList } from '../components/dashboard/d-cards-list'
 import { DashboardUpcomingPayments } from '../components/dashboard/d-upcoming-payments'
+import { DashboardPaymentsCalendar } from '../components/dashboard/d-payments-calendar'
 import { DashboardSkeleton } from '../components/dashboard/d-skeleton'
 import { InstallAppBanner } from '../components/InstallAppBanner'
 import { OnboardingModal } from '../components/OnboardingModal'
@@ -191,6 +192,8 @@ export default function Dashboard() {
               bills={bills}
               hideValues={hideValues}
             />
+
+            <DashboardPaymentsCalendar hideValues={hideValues} />
           </>
         )}
       </TabContent>

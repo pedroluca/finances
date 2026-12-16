@@ -30,12 +30,25 @@ const NAMES = {
     months: ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'],
     monthsShort: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
     weekdays: ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'],
+    weekdayInitials: ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'],
   },
   en: {
     months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    weekdayInitials: ['S', 'M', 'T', 'W', 'T', 'F', 'S'],
   },
+}
+
+/** Iniciais dos dias da semana, de domingo a sábado (cabeçalho do calendário) */
+export function weekdayInitials(): string[] {
+  return names().weekdayInitials
+}
+
+/** 1234.5 → "R$ 1,2 mil" (em inglês, "R$ 1.2K"); abaixo de mil, sem centavos: "R$ 180" */
+export function compactCurrency(value: number): string {
+  const formatter = new Intl.NumberFormat(NUMBER_LOCALE[currentLanguage()], { notation: 'compact', maximumFractionDigits: 1 })
+  return `R$ ${formatter.format(Math.round(value))}`
 }
 
 const names = () => NAMES[currentLanguage()]

@@ -30,6 +30,7 @@ import { IconTile, ListRow, ListSection, SwitchRow } from '../components/ui/list
 import { SegmentedControl } from '../components/ui/misc'
 import ConfirmModal from '../components/ConfirmModal'
 import { LockSettingsSection } from '../components/lock/lock-settings'
+import { AccountSection } from '../components/account/account-section'
 import { accents } from '../lib/colors'
 import { money } from '../lib/format'
 import { version } from '../../package.json'
@@ -170,6 +171,8 @@ export default function Settings() {
             onChange={setHideValues}
           />
         </ListSection>
+
+        <AccountSection />
 
         <LockSettingsSection />
 

@@ -21,6 +21,10 @@ export interface AuthResult {
   expired?: boolean;
   /** O email já estava confirmado: é só entrar com a senha */
   alreadyVerified?: boolean;
+  /** Pedido de código: false quando ainda estava na espera (o código anterior continua valendo) */
+  sent?: boolean;
+  /** A senha da conta digitada está errada (trocar senha ou email nas configurações) */
+  wrongPassword?: boolean;
 }
 
 type SessionUser = Omit<User, 'password_hash'>;
@@ -36,6 +40,8 @@ type AuthResponse = {
   email_failed?: boolean;
   expired?: boolean;
   already_verified?: boolean;
+  sent?: boolean;
+  wrong_password?: boolean;
 };
 
 /** Resposta da API sem sessão aberta → resultado para as telas */
@@ -49,6 +55,7 @@ function failure(response: AuthResponse, fallback: string): AuthResult {
     emailFailed: !!response.email_failed,
     expired: !!response.expired,
     alreadyVerified: !!response.already_verified,
+    wrongPassword: !!response.wrong_password,
   };
 }
 
@@ -65,6 +72,16 @@ interface AuthState {
   /** Confere o código de 6 dígitos do email e abre a sessão */
   verifyEmail: (email: string, code: string) => Promise<AuthResult>;
   resendVerificationCode: (email: string) => Promise<AuthResult>;
+  /** Esqueci minha senha: manda o código (serve também para pedir outro) */
+  requestPasswordReset: (email: string) => Promise<AuthResult>;
+  /** Código + senha nova: troca a senha, sai dos outros aparelhos e abre a sessão aqui */
+  resetPassword: (email: string, code: string, password: string) => Promise<AuthResult>;
+  /** Configurações: troca a senha (este navegador continua na conta, os outros aparelhos saem) */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<AuthResult>;
+  /** Configurações: manda o código para o email novo (serve também para pedir outro) */
+  requestEmailChange: (newEmail: string, password: string) => Promise<AuthResult>;
+  /** Configurações: confere o código do email novo, que passa a valer */
+  confirmEmailChange: (code: string) => Promise<AuthResult>;
   logout: () => void;
   verifyAuth: () => Promise<void>;
   updateUser: (user: Omit<User, 'password_hash'>) => void;
@@ -155,6 +172,83 @@ export const useAuthStore = create<AuthState>()(
           return failure(response, i18n.t('auth.verify.sendFailed'));
         } catch (error) {
           return { success: false, message: error instanceof Error ? error.message : i18n.t('auth.verify.sendFailed') };
+        }
+      },
+
+      requestPasswordReset: async (email) => {
+        try {
+          const response: AuthResponse = await phpApiRequest('auth.php?action=forgotPassword', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+          });
+          if (response.success) {
+            return { success: true, email: response.email, retryAfter: response.retry_after, sent: response.sent };
+          }
+          return failure(response, i18n.t('auth.forgot.error'));
+        } catch (error) {
+          return { success: false, message: error instanceof Error ? error.message : i18n.t('auth.forgot.error') };
+        }
+      },
+
+      resetPassword: async (email, code, password) => {
+        try {
+          const response: AuthResponse = await phpApiRequest('auth.php?action=resetPassword', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, code, password }),
+          });
+          if (openSession(response)) return { success: true };
+          return failure(response, i18n.t('auth.reset.error'));
+        } catch (error) {
+          return { success: false, message: error instanceof Error ? error.message : i18n.t('auth.reset.error') };
+        }
+      },
+
+      changePassword: async (currentPassword, newPassword) => {
+        try {
+          const response: AuthResponse = await phpApiRequest('auth.php?action=changePassword', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+          });
+          if (response.success) return { success: true };
+          return failure(response, i18n.t('account.password.error'));
+        } catch (error) {
+          return { success: false, message: error instanceof Error ? error.message : i18n.t('account.password.error') };
+        }
+      },
+
+      requestEmailChange: async (newEmail, password) => {
+        try {
+          const response: AuthResponse = await phpApiRequest('auth.php?action=requestEmailChange', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ new_email: newEmail, password }),
+          });
+          if (response.success) {
+            return { success: true, email: response.email, retryAfter: response.retry_after, sent: response.sent };
+          }
+          return failure(response, i18n.t('account.email.sendError'));
+        } catch (error) {
+          return { success: false, message: error instanceof Error ? error.message : i18n.t('account.email.sendError') };
+        }
+      },
+
+      confirmEmailChange: async (code) => {
+        try {
+          const response: AuthResponse = await phpApiRequest('auth.php?action=confirmEmailChange', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code }),
+          });
+          if (response.success && response.user) {
+            set({ user: response.user });
+            return { success: true, email: response.user.email };
+          }
+          return failure(response, i18n.t('account.email.error'));
+        } catch (error) {
+          return { success: false, message: error instanceof Error ? error.message : i18n.t('account.email.error') };
         }
       },
 

@@ -8,13 +8,15 @@ import {
 import { useAuthStore } from '../store/auth.store'
 import { useAppStore } from '../store/app.store'
 import { usePrefsStore } from '../store/prefs.store'
-import { phpApiRequest } from '../lib/api'
+import { ApiError, phpApiRequest } from '../lib/api'
 import { HeaderAddButton, HideValuesButton, SectionTitle, TabContent, TabHeader } from '../components/app-header'
 import { NotificationsButton } from '../components/notifications/NotificationsButton'
 import type { Bill, BillCharge, CreateBillDTO, UpdateBillDTO } from '../types/database'
 import { fieldClass, textareaClass } from '../lib/formStyles'
 import { cn } from '../lib/cn'
-import { formatCurrency } from '../lib/format'
+import { formatCurrency, monthYearLabel } from '../lib/format'
+import { BILL_TOTAL_DEFAULT, BILL_TOTAL_MAX, BILL_TOTAL_MIN, billProgress, isBillFinished, lastChargeMonth } from '../lib/bill-limit'
+import { useToast } from '../components/Toast'
 import { Skeleton } from '../components/ui/skeleton'
 import { AnimatedCurrency } from '../components/ui/animated-currency'
 import { Card } from '../components/ui/card'
@@ -61,6 +63,7 @@ export default function Billings() {
   const { user } = useAuthStore()
   const { authors, setAuthors, categories, setCategories, bills, setBills } = useAppStore()
   const hideValues = usePrefsStore((state) => state.hideValues)
+  const { showToast } = useToast()
 
   const hadCacheRef = useRef(bills.length > 0)
   const animateOnMount = useIsFirstVisitThisSession('billings')
@@ -70,6 +73,7 @@ export default function Billings() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [deletingBill, setDeletingBill] = useState<Bill | null>(null)
   const [showInactive, setShowInactive] = useState(false)
+  const [showFinished, setShowFinished] = useState(false)
   const [globalError, setGlobalError] = useState('')
 
   // ── form state ────────────────────────────────────────────────────────────
@@ -78,6 +82,8 @@ export default function Billings() {
   const [fCategoryId, setFCategoryId] = useState('')
   const [fAuthorId, setFAuthorId] = useState('')
   const [fIsRecurring, setFIsRecurring] = useState(true)
+  const [fHasLimit, setFHasLimit] = useState(false)
+  const [fTotalCharges, setFTotalCharges] = useState(BILL_TOTAL_DEFAULT)
   const [fIsFixedAmount, setFIsFixedAmount] = useState(false)
   const [fDefaultAmount, setFDefaultAmount] = useState('')
   const [fDefaultAmountDisplay, setFDefaultAmountDisplay] = useState('')
@@ -122,6 +128,8 @@ export default function Billings() {
     setFCategoryId('')
     setFAuthorId('')
     setFIsRecurring(true)
+    setFHasLimit(false)
+    setFTotalCharges(BILL_TOTAL_DEFAULT)
     setFIsFixedAmount(false)
     setFDefaultAmount('')
     setFDefaultAmountDisplay('')
@@ -144,6 +152,8 @@ export default function Billings() {
     setFCategoryId(bill.category_id ? String(bill.category_id) : '')
     setFAuthorId(bill.author_id ? String(bill.author_id) : '')
     setFIsRecurring(bill.is_recurring)
+    setFHasLimit(bill.total_charges != null)
+    setFTotalCharges(bill.total_charges ?? Math.max(BILL_TOTAL_DEFAULT, bill.charges.length))
     setFIsFixedAmount(bill.is_fixed_amount)
     setFDefaultAmount(bill.default_amount != null ? String(bill.default_amount) : '')
     setFDefaultAmountDisplay(bill.default_amount != null ? formatCurrency(bill.default_amount) : '')
@@ -189,6 +199,8 @@ export default function Billings() {
       return setFormError(t('bills.form.errors.fixedAmount'))
     }
 
+    const totalCharges = fIsRecurring && fHasLimit ? fTotalCharges : null
+
     setIsSubmitting(true)
     try {
       if (editingId !== null) {
@@ -204,6 +216,7 @@ export default function Billings() {
           due_day: dueDayVal,
           notes: fNotes.trim() || null,
           active: fActive,
+          total_charges: totalCharges,
         }
         const res = await phpApiRequest('bills.php', {
           method: 'PUT',
@@ -228,6 +241,7 @@ export default function Billings() {
           due_day: dueDayVal,
           notes: fNotes.trim() || null,
           initial_amount: fInitialAmount ? parseFloat(fInitialAmount) : null,
+          total_charges: totalCharges,
         }
         const res = await phpApiRequest('bills.php', {
           method: 'POST',
@@ -244,7 +258,8 @@ export default function Billings() {
       closeForm()
     } catch (err) {
       console.error(err)
-      setFormError(t('errors.network'))
+      // Recusa do servidor (ex.: total menor que as cobranças que já existem) vem com a mensagem certa
+      setFormError(err instanceof ApiError ? err.message : t('errors.network'))
     } finally {
       setIsSubmitting(false)
     }
@@ -279,10 +294,13 @@ export default function Billings() {
         body: JSON.stringify({ action: 'updateCharge', charge_id: chargeId, user_id: user.id, ...payload }),
       })
       if (res?.success) {
-        setBills(bills.map((b) => {
-          if (b.id !== billId) return b
-          return { ...b, charges: b.charges.map((c) => c.id === chargeId ? { ...c, ...res.data } : c) }
-        }))
+        const current = bills.find((b) => b.id === billId)
+        if (!current) return
+        const charges = current.charges.map((c) => c.id === chargeId ? { ...c, ...res.data } : c)
+        // Paga a última parcela de uma conta com fim: ela vai para as concluídas na hora
+        const finished = isBillFinished({ ...current, charges })
+        setBills(bills.map((b) => (b.id === billId ? { ...current, charges, is_finished: finished } : b)))
+        if (finished && !current.is_finished) showToast(t('bills.finishedToast', { name: current.description }), 'success')
       }
     } catch (err) {
       console.error(err)
@@ -291,8 +309,15 @@ export default function Billings() {
 
   // ── computed lists ────────────────────────────────────────────────────────
 
-  const activeList = useMemo(() => bills.filter((b) => b.active), [bills])
-  const inactiveList = useMemo(() => bills.filter((b) => !b.active), [bills])
+  // Conta com fim que já teve a última parcela paga sai das listas e fica em "concluídas"
+  const activeList = useMemo(() => bills.filter((b) => b.active && !b.is_finished), [bills])
+  const inactiveList = useMemo(() => bills.filter((b) => !b.active && !b.is_finished), [bills])
+  const finishedList = useMemo(() => bills.filter((b) => b.is_finished), [bills])
+
+  // Conta em edição (para o mínimo do total e o mês da última cobrança)
+  const editingBill = editingId !== null ? bills.find((b) => b.id === editingId) ?? null : null
+  const minTotalCharges = Math.max(BILL_TOTAL_MIN, editingBill?.charges.length ?? 0)
+  const lastCharge = lastChargeMonth(fTotalCharges, Number(fDueDay) || 1, editingBill?.charges ?? [])
 
   const monthlyTotal = useMemo(() => {
     return activeList.reduce((sum, b) => {
@@ -379,6 +404,20 @@ export default function Billings() {
                 {showInactive && <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">{inactiveList.map(renderBill)}</div>}
               </div>
             )}
+
+            {finishedList.length > 0 && (
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setShowFinished((v) => !v)}
+                  className="flex items-center gap-2 py-1 px-1 text-sm text-muted hover:text-foreground transition-colors"
+                >
+                  <ChevronDown className={cn('w-4 h-4 transition-transform', showFinished && 'rotate-180')} />
+                  {t('bills.finishedCount', { count: finishedList.length })}
+                </button>
+                {showFinished && <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">{finishedList.map(renderBill)}</div>}
+              </div>
+            )}
           </>
         )}
       </TabContent>
@@ -404,6 +443,29 @@ export default function Billings() {
           />
 
           <SwitchField title={t('bills.form.recurring')} description={t('bills.form.recurringHint')} checked={fIsRecurring} onChange={setFIsRecurring} />
+
+          {fIsRecurring && (
+            <SwitchField
+              title={t('bills.form.limited')}
+              description={t('bills.form.limitedHint')}
+              checked={fHasLimit}
+              onChange={(checked) => {
+                setFHasLimit(checked)
+                if (checked) setFTotalCharges((current) => Math.max(current, minTotalCharges))
+              }}
+            />
+          )}
+
+          {fIsRecurring && fHasLimit && (
+            <StepperField
+              label={t('bills.form.totalCharges')}
+              value={fTotalCharges}
+              onChange={setFTotalCharges}
+              min={minTotalCharges}
+              max={BILL_TOTAL_MAX}
+              hint={t('bills.form.lastCharge', { month: monthYearLabel(lastCharge.month, lastCharge.year) })}
+            />
+          )}
 
           <Divider />
 
@@ -562,6 +624,7 @@ function BillCard({ bill, hideValues, animateOnMount, onEdit, onDelete, onUpdate
           : { label: t('bills.status.dueIn', { days }), className: 'bg-surface-2 text-muted' }
 
   const tint = bill.category_color ?? '#6366f1'
+  const progress = billProgress(bill, charge)
   const details = [
     t('bills.dueDay', { day: bill.due_day }),
     bill.author_name,
@@ -569,7 +632,7 @@ function BillCard({ bill, hideValues, animateOnMount, onEdit, onDelete, onUpdate
   ].filter(Boolean).join(' · ')
 
   return (
-    <Card className={cn('p-4 space-y-3', !bill.active && 'opacity-60')}>
+    <Card className={cn('p-4 space-y-3', (!bill.active || bill.is_finished) && 'opacity-60')}>
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center text-lg" style={{ backgroundColor: `${tint}26`, color: tint }}>
           {bill.category_icon ?? <ReceiptText size={19} />}
@@ -578,7 +641,13 @@ function BillCard({ bill, hideValues, animateOnMount, onEdit, onDelete, onUpdate
         <div className="flex-1 min-w-0 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="font-semibold text-foreground truncate">{bill.description}</h3>
-            {bill.is_recurring && <Badge label={t('bills.recurring')} tone="primary" icon={Repeat} />}
+            {bill.is_finished ? (
+              <Badge label={t('bills.finished')} tone="success" icon={CheckCircle2} />
+            ) : progress ? (
+              <Badge label={t('bills.progress', progress)} tone="primary" icon={Repeat} />
+            ) : bill.is_recurring && (
+              <Badge label={t('bills.recurring')} tone="primary" icon={Repeat} />
+            )}
           </div>
           <p className="text-xs text-muted">{details}</p>
         </div>

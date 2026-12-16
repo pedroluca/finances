@@ -329,6 +329,12 @@ export interface Bill {
   created_at: string;
   updated_at: string;
   charges: BillCharge[];
+  /** Conta com fim: quantas cobranças no total (null = repete sem fim). Ausente em dados de antes da 2.8.0 */
+  total_charges?: number | null;
+  /** Quantas cobranças já foram geradas */
+  charges_count?: number;
+  /** Conta com fim que já gerou todas as cobranças e está com todas pagas: sai da lista */
+  is_finished?: boolean;
 }
 
 export interface CreateBillDTO {
@@ -343,6 +349,8 @@ export interface CreateBillDTO {
   notes?: string | null;
   /** Valor já conhecido da primeira cobrança (útil pra contas variáveis) */
   initial_amount?: number | null;
+  /** Quantas cobranças no total (só conta recorrente); null = sem fim */
+  total_charges?: number | null;
 }
 
 export interface UpdateBillDTO {
@@ -357,6 +365,8 @@ export interface UpdateBillDTO {
   due_day?: number;
   notes?: string | null;
   active?: boolean;
+  /** Quantas cobranças no total; null = sem fim. Não pode ser menor que as já geradas */
+  total_charges?: number | null;
 }
 
 export interface UpdateBillChargeDTO {

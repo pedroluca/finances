@@ -9,19 +9,10 @@ import { TextField } from '../components/ui/field';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Callout } from '../components/ui/misc';
+import { PasswordHint } from '../components/password-hint';
 import { verifyEmailPath, type VerifyEmailState } from '../lib/verify-email';
 
 const BENEFITS = ['cards', 'installments', 'categories', 'sharing', 'summaries'] as const;
-
-function PasswordHint({ ok, okText, errorText }: { ok: boolean; okText: string; errorText: string }) {
-  return ok ? (
-    <span className="flex items-center gap-1 text-success">
-      <CheckCircle className="w-3 h-3" /> {okText}
-    </span>
-  ) : (
-    <span className="text-danger">{errorText}</span>
-  );
-}
 
 export default function Register() {
   const { t } = useTranslation();
