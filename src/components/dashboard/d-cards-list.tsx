@@ -65,7 +65,14 @@ export function DashboardCardsList({ cards, monthlyTotals, hideValues, animateOn
   return (
     <Card className="pt-4 pb-2 md:pt-5 md:pb-3 overflow-hidden">
       <div className="flex items-center justify-between gap-2 px-4 md:px-5 mb-3">
-        <h2 className="text-lg font-semibold text-foreground">{t('dashboard.myCards')}</h2>
+        <div className="flex items-center gap-2 min-w-0">
+          <h2 className="text-lg font-semibold text-foreground">{t('dashboard.myCards')}</h2>
+          {cards.length > 0 && (
+            <span className="min-w-6 h-6 px-2 rounded-full bg-surface-2 inline-flex items-center justify-center text-xs font-semibold text-muted">
+              {cards.length}
+            </span>
+          )}
+        </div>
         <div className="flex items-center gap-2">
           {perPage > 1 && cards.length > perPage && (
             <div className="flex items-center gap-1">

@@ -18,6 +18,8 @@ import { OnboardingModal } from '../components/OnboardingModal'
 import { useIsFirstVisitThisSession } from '../hooks/useFirstVisitThisSession'
 import { usePrefsStore } from '../store/prefs.store'
 import { weekdayLabel } from '../lib/format'
+import { monthComparison } from '../lib/month-comparison'
+import { fetchReceivables } from '../lib/receivables'
 
 export default function Dashboard() {
   const { t } = useTranslation()
@@ -26,7 +28,7 @@ export default function Dashboard() {
   const showOnboarding = isAuthenticated && user?.onboarding_completed === false
   const {
     cards, setCards, setCategories, setAuthors, monthlyTotals, setMonthlyTotals, setCardOrder, orderedCards, authors,
-    bills, setBills, subscriptions, setSubscriptions,
+    bills, setBills, subscriptions, setSubscriptions, receivables, setReceivables,
   } = useAppStore()
 
   const hadCacheRef = useRef(cards.length > 0)
@@ -53,6 +55,8 @@ export default function Dashboard() {
       if (!user?.id) return
       try {
         if (!hadCacheRef.current) setIsLoading(true)
+        // "Me devem" vem junto, mas uma falha nele não derruba o resto
+        fetchReceivables().then(setReceivables).catch(() => {})
         const [cardsData, categoriesData, authorsData, monthlyTotalsData, cardOrderData, subsData, billsData] = await Promise.all([
           phpApiRequest('cards.php', { method: 'GET' }),
           phpApiRequest('categories.php', { method: 'GET' }),
@@ -80,77 +84,7 @@ export default function Dashboard() {
     }
 
     loadInitialData()
-  }, [isAuthenticated, user, navigate, setCards, setCategories, setAuthors, setMonthlyTotals, setCardOrder, setSubscriptions, setBills])
-
-  const getCurrentMonthExpense = () => {
-    if (!monthlyTotals || monthlyTotals.length === 0) return 0
-
-    const today = new Date()
-    const todayDay = today.getDate()
-    const todayMonth = today.getMonth() + 1
-    const todayYear = today.getFullYear()
-
-    let totalExpense = 0
-
-    activeCards.forEach((card) => {
-      const closingDay = card.closing_day
-      const cardId = card.card_id ?? card.id
-      if (!closingDay || !cardId) return
-
-      let currentInvoiceMonth = todayMonth
-      let currentInvoiceYear = todayYear
-
-      if (todayDay > closingDay) {
-        if (todayMonth === 12) {
-          currentInvoiceMonth = 1
-          currentInvoiceYear = todayYear + 1
-        } else {
-          currentInvoiceMonth = todayMonth + 1
-        }
-      }
-
-      const invoiceTotal = monthlyTotals.find(
-        (t) =>
-          t.card_id === cardId &&
-          t.reference_month === currentInvoiceMonth &&
-          t.reference_year === currentInvoiceYear,
-      )
-
-      // Usa a porção do usuário (user_unpaid_amount) para incluir compartilhados corretamente
-      if (invoiceTotal && invoiceTotal.user_unpaid_amount != null) {
-        totalExpense += Number(invoiceTotal.user_unpaid_amount)
-      }
-
-    })
-
-    bills.forEach((bill) => {
-      if (!bill.active) return
-      if (ownerAuthorId != null && bill.author_id != null && bill.author_id !== ownerAuthorId) return
-
-      // Mesma regra de ciclo vigente usada no backend (recurring_lib.php): se o
-      // vencimento deste mês já passou, a cobrança relevante é a do mês seguinte.
-      let cycleMonth = todayMonth
-      let cycleYear = todayYear
-      if (todayDay > bill.due_day) {
-        if (cycleMonth === 12) {
-          cycleMonth = 1
-          cycleYear += 1
-        } else {
-          cycleMonth += 1
-        }
-      }
-
-      const charge = (bill.charges ?? []).find(
-        (c) => c.reference_month === cycleMonth && c.reference_year === cycleYear,
-      )
-      if (!charge) return
-
-      const amount = charge.is_paid ? charge.paid_amount : charge.amount
-      if (amount != null) totalExpense += Number(amount)
-    })
-
-    return totalExpense
-  }
+  }, [isAuthenticated, user, navigate, setCards, setCategories, setAuthors, setMonthlyTotals, setCardOrder, setSubscriptions, setBills, setReceivables])
 
   const firstName = user?.name?.trim().split(' ')[0] ?? ''
 
@@ -175,9 +109,9 @@ export default function Dashboard() {
         ) : (
           <>
             <DashboardStats
-              totalCards={activeCards.length}
               totalLimit={totalLimit}
-              currentMonthExpense={getCurrentMonthExpense()}
+              comparison={monthComparison(activeCards, monthlyTotals, bills, ownerAuthorId)}
+              owedToMe={receivables?.total ?? 0}
               hideValues={hideValues}
               subscriptions={subscriptions}
               ownerAuthorId={ownerAuthorId}

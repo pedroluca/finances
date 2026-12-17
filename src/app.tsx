@@ -20,6 +20,7 @@ import AddCard from './pages/AddCard'
 import CardDetails from './pages/CardDetails'
 import Settings from './pages/Settings'
 import Notifications from './pages/Notifications'
+import Receivables from './pages/Receivables'
 import ManageAuthors from './pages/ManageAuthors'
 import ManageCardOrder from './pages/settings/ManageCardOrder'
 import ManageCategories from './pages/settings/ManageCategories'
@@ -110,6 +111,10 @@ function App() {
             <Route
               path="/notifications"
               element={isAuthenticated ? <Notifications /> : <Navigate to="/login" />}
+            />
+            <Route
+              path="/receivables"
+              element={isAuthenticated ? <Receivables /> : <Navigate to="/login" />}
             />
             <Route
               path="/settings"

@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { CreditCard, DollarSign, TrendingDown, Repeat } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, CalendarRange, DollarSign, HandCoins, Repeat } from 'lucide-react'
 import type { Subscription, BillingCycle } from '../../types/database'
 import { StatCard, StatValue } from './d-stat-card'
 import { accents } from '../../lib/colors'
 import { AnimatedCurrency } from '../ui/animated-currency'
-import { useAnimatedNumber } from '../../hooks/useAnimatedNumber'
 
 function toMonthlyEquivalent(amount: number, cycle?: BillingCycle): number {
   if (cycle === 'annual')     return amount / 12
@@ -14,19 +13,20 @@ function toMonthlyEquivalent(amount: number, cycle?: BillingCycle): number {
 }
 
 interface DashboardStatsProps {
-  totalCards: number
   totalLimit: number
-  currentMonthExpense: number
+  /** Gasto no ciclo atual e no anterior (parte do usuário) */
+  comparison: { current: number; previous: number; change: number | null }
+  /** Quanto as outras pessoas devem ao usuário */
+  owedToMe: number
   hideValues: boolean
   subscriptions: Subscription[]
   ownerAuthorId?: number
   animateOnMount: boolean
 }
 
-export function DashboardStats({ totalCards, totalLimit, currentMonthExpense, hideValues, subscriptions, ownerAuthorId, animateOnMount }: DashboardStatsProps) {
+export function DashboardStats({ totalLimit, comparison, owedToMe, hideValues, subscriptions, ownerAuthorId, animateOnMount }: DashboardStatsProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const animatedTotalCards = Math.round(useAnimatedNumber(totalCards, { animateOnMount }))
 
   const activeSubscriptions = subscriptions.filter((s) =>
     s.active &&
@@ -36,9 +36,33 @@ export function DashboardStats({ totalCards, totalLimit, currentMonthExpense, hi
   const monthlySubTotal = activeSubscriptions.reduce((sum, s) => sum + toMonthlyEquivalent(s.amount, s.billing_cycle), 0)
   const hasSubscriptions = activeSubscriptions.length > 0
 
+  // Gastar mais que no mês passado é ruim (vermelho); menos, bom (verde)
+  const change = comparison.change
+  const flat = change === null || Math.abs(change) < 0.5
+  const up = change !== null && change > 0
+  const changeColor = flat ? 'var(--color-muted)' : up ? accents.red : accents.green
+  const ChangeIcon = up ? ArrowUpRight : ArrowDownRight
+
   return (
     <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
-      <StatCard label={t('dashboard.stats.cards')} value={animatedTotalCards} icon={CreditCard} color="var(--color-primary)" onClick={() => navigate('/cards')} />
+      <StatCard
+        label={t('dashboard.stats.thisMonth')}
+        value={(
+          <div className="space-y-0.5 min-w-0">
+            <StatValue><AnimatedCurrency value={comparison.current} hide={hideValues} animateOnMount={animateOnMount} /></StatValue>
+            {change === null ? (
+              <p className="text-[11px] text-subtle truncate">{t('dashboard.stats.noLastMonth')}</p>
+            ) : (
+              <p className="flex items-center gap-0.5 text-[11px] font-semibold truncate" style={{ color: changeColor }}>
+                {!flat && <ChangeIcon size={12} strokeWidth={2.4} className="shrink-0" />}
+                <span className="truncate">{t('dashboard.stats.vsLastMonth', { value: `${Math.abs(Math.round(change))}%` })}</span>
+              </p>
+            )}
+          </div>
+        )}
+        icon={CalendarRange}
+        color="var(--color-primary)"
+      />
 
       <StatCard
         label={t('dashboard.stats.totalLimit')}
@@ -48,10 +72,11 @@ export function DashboardStats({ totalCards, totalLimit, currentMonthExpense, hi
       />
 
       <StatCard
-        label={t('dashboard.stats.monthSpending')}
-        value={<StatValue><AnimatedCurrency value={currentMonthExpense} hide={hideValues} animateOnMount={animateOnMount} /></StatValue>}
-        icon={TrendingDown}
-        color={accents.red}
+        label={t('dashboard.stats.owedToMe')}
+        value={<StatValue><AnimatedCurrency value={owedToMe} hide={hideValues} animateOnMount={animateOnMount} /></StatValue>}
+        icon={HandCoins}
+        color={accents.amber}
+        onClick={() => navigate('/receivables')}
       />
 
       <StatCard

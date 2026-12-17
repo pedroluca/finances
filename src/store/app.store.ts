@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Receivables } from '../lib/receivables';
 import { persist } from 'zustand/middleware';
 import type {
   Card,
@@ -27,6 +28,7 @@ interface AppState {
   pixKeys: PixKey[];
   selectedItems: number[];
   cardOrder: number[]; // card_ids na ordem definida pelo usuário
+  receivables: Receivables | null; // "Me devem": quanto cada pessoa deve ao usuário
 
   // Computed
   orderedCards: () => Card[];
@@ -76,6 +78,7 @@ interface AppState {
   setBills: (bills: Bill[]) => void;
   setSubscriptions: (subscriptions: Subscription[]) => void;
   setPixKeys: (pixKeys: PixKey[]) => void;
+  setReceivables: (receivables: Receivables) => void;
 
   // Actions - Selected Items
   toggleItemSelection: (itemId: number) => void;
@@ -110,6 +113,7 @@ export const useAppStore = create<AppState>()(
       bills: [],
       subscriptions: [],
       pixKeys: [],
+      receivables: null,
       selectedItems: [],
       cardOrder: [],
       isLoading: false,
@@ -218,6 +222,7 @@ export const useAppStore = create<AppState>()(
       setBills: (bills) => set({ bills }),
       setSubscriptions: (subscriptions) => set({ subscriptions }),
       setPixKeys: (pixKeys) => set({ pixKeys }),
+      setReceivables: (receivables) => set({ receivables }),
 
       // Selected Items
       toggleItemSelection: (itemId) =>
@@ -256,6 +261,7 @@ export const useAppStore = create<AppState>()(
           bills: [],
           subscriptions: [],
           pixKeys: [],
+          receivables: null,
           selectedItems: [],
           cardOrder: [],
           selectedCardId: null,
@@ -272,6 +278,7 @@ export const useAppStore = create<AppState>()(
         subscriptions: state.subscriptions,
         pixKeys: state.pixKeys,
         cardOrder: state.cardOrder,
+        receivables: state.receivables,
       }),
     }
   )
