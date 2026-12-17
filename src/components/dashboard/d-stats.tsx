@@ -46,14 +46,15 @@ export function DashboardStats({ totalLimit, comparison, owedToMe, hideValues, s
   return (
     <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
       <StatCard
+        variant="inline"
         label={t('dashboard.stats.thisMonth')}
         value={(
           <div className="space-y-0.5 min-w-0">
-            <StatValue><AnimatedCurrency value={comparison.current} hide={hideValues} animateOnMount={animateOnMount} /></StatValue>
+            <StatValue size="lg"><AnimatedCurrency value={comparison.current} hide={hideValues} animateOnMount={animateOnMount} /></StatValue>
             {change === null ? (
-              <p className="text-[11px] text-subtle truncate">{t('dashboard.stats.noLastMonth')}</p>
+              <p className="text-xs text-subtle truncate">{t('dashboard.stats.noLastMonth')}</p>
             ) : (
-              <p className="flex items-center gap-0.5 text-[11px] font-semibold truncate" style={{ color: changeColor }}>
+              <p className="flex items-center gap-0.5 text-xs font-semibold truncate" style={{ color: changeColor }}>
                 {!flat && <ChangeIcon size={12} strokeWidth={2.4} className="shrink-0" />}
                 <span className="truncate">{t('dashboard.stats.vsLastMonth', { value: `${Math.abs(Math.round(change))}%` })}</span>
               </p>
@@ -65,25 +66,28 @@ export function DashboardStats({ totalLimit, comparison, owedToMe, hideValues, s
       />
 
       <StatCard
+        variant="inline"
         label={t('dashboard.stats.totalLimit')}
-        value={<StatValue><AnimatedCurrency value={totalLimit} hide={hideValues} animateOnMount={animateOnMount} /></StatValue>}
+        value={<StatValue size="lg"><AnimatedCurrency value={totalLimit} hide={hideValues} animateOnMount={animateOnMount} /></StatValue>}
         icon={DollarSign}
         color={accents.green}
       />
 
       <StatCard
+        variant="inline"
         label={t('dashboard.stats.owedToMe')}
-        value={<StatValue><AnimatedCurrency value={owedToMe} hide={hideValues} animateOnMount={animateOnMount} /></StatValue>}
+        value={<StatValue size="lg"><AnimatedCurrency value={owedToMe} hide={hideValues} animateOnMount={animateOnMount} /></StatValue>}
         icon={HandCoins}
         color={accents.amber}
         onClick={() => navigate('/receivables')}
       />
 
       <StatCard
+        variant="inline"
         label={t('dashboard.stats.subscriptions')}
         value={
           hasSubscriptions ? (
-            <StatValue><AnimatedCurrency value={monthlySubTotal} hide={hideValues} animateOnMount={animateOnMount} /></StatValue>
+            <StatValue size="lg"><AnimatedCurrency value={monthlySubTotal} hide={hideValues} animateOnMount={animateOnMount} /></StatValue>
           ) : (
             <p className="text-sm font-semibold text-primary">{t('dashboard.stats.manage')}</p>
           )
