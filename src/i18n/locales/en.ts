@@ -999,7 +999,7 @@ export const en: Messages = {
   },
   privacy: {
     title: 'Privacy Policy',
-    updated: 'Last updated: November 2026',
+    updated: 'Last updated: December 2026',
     introBefore: 'Welcome to',
     introAfter: '. This Privacy Policy describes how we collect, use and protect your information when you use our app.',
     collect: {
@@ -1023,7 +1023,7 @@ export const en: Messages = {
       item1: 'The app only considers notifications from supported bank and card apps and, in the messaging app, text messages sent by business short codes that start with the name of a supported bank; notifications from other apps and conversations with people are discarded right away, without their content being analyzed or stored;',
       item2: 'From credit card purchase notifications, we extract only the amount, the merchant name, the date and the last digits of the card, to fill in the suggestion;',
       item3: 'This happens only on your device: notification content is not sent to our servers or to third parties;',
-      item4: 'The link between a bank and a card registered in the app, and the category you choose for each merchant, are also stored only on your device;',
+      item4: 'Suggestions from the last 30 days (with the same data above), so you can add or ignore them later from the app\'s notification list, the link between a bank and a card registered in the app, and the category you choose for each merchant are also stored only on your device; suggestions are erased when you sign out;',
       item5: 'Nothing is recorded automatically: an expense is only saved to your account if you confirm the suggestion, and from then on it is handled like the other financial data you enter.',
     },
     sharing: {

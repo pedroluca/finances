@@ -1002,7 +1002,7 @@ export const ptBR = {
   },
   privacy: {
     title: 'Política de Privacidade',
-    updated: 'Última atualização: novembro de 2026',
+    updated: 'Última atualização: dezembro de 2026',
     introBefore: 'Bem-vindo ao',
     introAfter: '. Esta Política de Privacidade descreve como coletamos, usamos e protegemos suas informações quando você utiliza nosso aplicativo.',
     collect: {
@@ -1026,7 +1026,7 @@ export const ptBR = {
       item1: 'O app só considera notificações dos apps de bancos e cartões compatíveis e, no app de mensagens, as SMS enviadas por números curtos de empresas que começam com o nome de um banco compatível; as notificações dos demais apps e as conversas com pessoas são descartadas na hora, sem que o conteúdo seja analisado ou guardado;',
       item2: 'Das notificações de compras no crédito, extraímos apenas o valor, o nome do estabelecimento, a data e os últimos dígitos do cartão, para preencher a sugestão;',
       item3: 'Essa leitura acontece somente no seu aparelho: o conteúdo das notificações não é enviado para nossos servidores nem para terceiros;',
-      item4: 'A ligação entre o banco e o cartão cadastrado no app, e a categoria que você escolhe para cada estabelecimento, também ficam salvas apenas no seu aparelho;',
+      item4: 'As sugestões dos últimos 30 dias (com os mesmos dados acima), para você adicioná-las ou ignorá-las depois pela lista de notificações do app, a ligação entre o banco e o cartão cadastrado no app e a categoria que você escolhe para cada estabelecimento também ficam salvas apenas no seu aparelho; as sugestões são apagadas ao sair da conta;',
       item5: 'Nada é registrado automaticamente: a despesa só é salva na sua conta se você confirmar a sugestão e, a partir daí, é tratada como os demais dados financeiros que você insere.',
     },
     sharing: {
