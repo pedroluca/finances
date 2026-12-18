@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../store/auth.store'
-import { Mail, Lock, AlertCircle } from 'lucide-react'
+import { Mail, Lock, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { AuthShell } from '../components/auth-shell'
 import { TextField } from '../components/ui/field'
 import { Button } from '../components/ui/button'
@@ -19,6 +19,9 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  // Vindo da exclusão da conta (Configurações → Excluir conta)
+  const [searchParams] = useSearchParams()
+  const accountDeleted = searchParams.get('deleted') === '1'
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -54,6 +57,7 @@ export default function Login() {
         </p>
       )}
     >
+      {accountDeleted && !error && <Callout tone="success" icon={CheckCircle2}>{t('deleteAccount.done')}</Callout>}
       {error && <Callout tone="danger" icon={AlertCircle}>{error}</Callout>}
 
       <form onSubmit={handleSubmit} className="space-y-6">

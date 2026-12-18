@@ -78,6 +78,11 @@ interface AuthState {
   resetPassword: (email: string, code: string, password: string) => Promise<AuthResult>;
   /** Configurações: troca a senha (este navegador continua na conta, os outros aparelhos saem) */
   changePassword: (currentPassword: string, newPassword: string) => Promise<AuthResult>;
+  /**
+   * Configurações: exclui a conta na hora (senha + motivo opcional), limpa o navegador e vai para
+   * /login?deleted=1. O motivo vai para um registro sem dados pessoais (account_deletions)
+   */
+  deleteAccount: (password: string, reasons: string[], comment: string) => Promise<AuthResult>;
   /** Configurações: manda o código para o email novo (serve também para pedir outro) */
   requestEmailChange: (newEmail: string, password: string) => Promise<AuthResult>;
   /** Configurações: confere o código do email novo, que passa a valer */
@@ -216,6 +221,25 @@ export const useAuthStore = create<AuthState>()(
           return failure(response, i18n.t('account.password.error'));
         } catch (error) {
           return { success: false, message: error instanceof Error ? error.message : i18n.t('account.password.error') };
+        }
+      },
+
+      deleteAccount: async (password, reasons, comment) => {
+        try {
+          const response: AuthResponse = await phpApiRequest('auth.php?action=deleteAccount', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password, reasons, comment: comment.trim(), platform: 'web' }),
+          });
+          if (!response.success) return failure(response, i18n.t('deleteAccount.error'));
+          // Mesma limpeza do logout, sem revogar o token (o servidor já apagou as sessões); a tela
+          // de entrar mostra que a conta foi excluída
+          set({ user: null, token: null, isAuthenticated: false });
+          localStorage.clear();
+          window.location.href = '/login?deleted=1';
+          return { success: true };
+        } catch (error) {
+          return { success: false, message: error instanceof Error ? error.message : i18n.t('deleteAccount.error') };
         }
       },
 

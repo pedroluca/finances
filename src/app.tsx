@@ -26,6 +26,7 @@ import ManageCardOrder from './pages/settings/ManageCardOrder'
 import ManageCategories from './pages/settings/ManageCategories'
 import ManageSubscriptions from './pages/settings/ManageSubscriptions'
 import ManagePixKeys from './pages/settings/ManagePixKeys'
+import DeleteAccountFlow from './pages/settings/DeleteAccountFlow'
 import Privacy from './pages/Privacy'
 import DeleteAccount from './pages/DeleteAccount'
 
@@ -139,6 +140,10 @@ function App() {
             <Route
               path="/settings/pix-keys"
               element={isAuthenticated ? <ManagePixKeys /> : <Navigate to="/login" />}
+            />
+            <Route
+              path="/settings/delete-account"
+              element={isAuthenticated ? <DeleteAccountFlow /> : <Navigate to="/login" />}
             />
 
             {/* Public static pages */}

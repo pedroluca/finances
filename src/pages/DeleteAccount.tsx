@@ -1,11 +1,12 @@
-import { Mail, AlertTriangle } from 'lucide-react'
+import { Mail, AlertTriangle, Trash2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/auth.store'
 import { StackHeader } from '../components/app-header'
 
 export default function DeleteAccount() {
   const { t } = useTranslation()
-  const { user } = useAuthStore()
+  const { user, isAuthenticated } = useAuthStore()
 
   const supportEmail = 'pedrolucadev@outlook.com'
   const subject = encodeURIComponent(t('deleteAccount.emailSubject'))
@@ -30,6 +31,23 @@ export default function DeleteAccount() {
           </div>
         </div>
 
+        {/* Logado: exclui na hora, pelas mesmas etapas das configurações */}
+        {isAuthenticated && (
+          <div className="bg-surface rounded-2xl border border-border p-6 space-y-4">
+            <div>
+              <h2 className="text-lg font-semibold text-foreground mb-1">{t('deleteAccount.loggedInTitle')}</h2>
+              <p className="text-sm text-muted">{t('deleteAccount.loggedInText')}</p>
+            </div>
+            <Link
+              to="/settings/delete-account"
+              className="flex items-center justify-center gap-2 w-full h-12 bg-red-600 hover:bg-red-700 active:opacity-80 text-white font-semibold px-5 rounded-xl transition-colors"
+            >
+              <Trash2 className="w-5 h-5" />
+              {t('deleteAccount.deleteNow')}
+            </Link>
+          </div>
+        )}
+
         {/* Card principal */}
         <div className="bg-surface rounded-2xl border border-border p-6 space-y-5">
           <div>
@@ -38,6 +56,9 @@ export default function DeleteAccount() {
             </h2>
             <p className="text-sm text-muted">
               {t('deleteAccount.how')}
+            </p>
+            <p className="text-sm text-muted mt-2">
+              {t('deleteAccount.selfService')}
             </p>
           </div>
 

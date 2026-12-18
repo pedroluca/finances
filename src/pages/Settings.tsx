@@ -186,7 +186,7 @@ export default function Settings() {
             accessory={external}
             onClick={() => openExternal('https://pedroluca.dev.br')}
           />
-          <ListRow title={t('settings.deleteAccount')} icon={Trash2} destructive onClick={() => navigate('/delete-account')} />
+          <ListRow title={t('settings.deleteAccount')} icon={Trash2} destructive onClick={() => navigate('/settings/delete-account')} />
         </ListSection>
 
         <Button label={t('settings.signOut')} icon={LogOut} variant="danger-soft" fullWidth onClick={() => setConfirmLogout(true)} />
